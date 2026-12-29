@@ -148,9 +148,16 @@ fn runShellExitOnly(cmd: [*c]const u8) callconv(.c) c_int {
     // DON'T redirect stdout; just fork+execv+poll-the-pid via SIGCHLD.
     // The simpler design: fork, parent uses waitpid(WNOHANG) in a loop
     // with a SIGALRM-bounded sleep between checks.
+    // Headless (no tty on stdin/stdout/stderr): give the shell its own process
+    // group so a quota interrupt also reaches what it spawned. dash forks
+    // `sh -c "sleep 9999"` instead of exec'ing it, so signalling the shell alone
+    // left `sleep` running and holding the caller's stdout pipe open. With a
+    // tty we stay in mast's group so job control and Ctrl-C keep working.
+    const own_group = libc.isatty(0) == 0 and libc.isatty(1) == 0 and libc.isatty(2) == 0;
     const child = libc.fork();
     if (child < 0) return -1;
     if (child == 0) {
+        if (own_group) _ = libc.setpgid(0, 0);
         // Child: just exec; inherit stdout/stderr.
         const sh: [*c]const u8 = @ptrCast("/bin/sh");
         const argv_array = [_:null]?[*:0]const u8{
@@ -161,6 +168,8 @@ fn runShellExitOnly(cmd: [*c]const u8) callconv(.c) c_int {
         _ = libc.execv(sh, @ptrCast(@constCast(&argv_array)));
         libc.exit(127);
     }
+    // Set it from both sides so the group exists before any kill.
+    if (own_group) _ = libc.setpgid(child, child);
     // Parent: poll for exit + quota check.
     const baseline = @atomicLoad(c_int, &g_alarm_fires, .seq_cst);
     var status: c_int = 0;
@@ -168,8 +177,10 @@ fn runShellExitOnly(cmd: [*c]const u8) callconv(.c) c_int {
         // Quota check.
         if (@atomicLoad(c_int, &g_alarm_fires, .seq_cst) > baseline) {
             // SIGTERM the child + reap so we don't leak it.
-            _ = libc.kill(child, libc.SIGTERM);
+            _ = libc.kill(if (own_group) -child else child, libc.SIGTERM);
             _ = libc.waitpid(child, &status, 0);
+            // Sweep anything in the group that ignored SIGTERM.
+            if (own_group) _ = libc.kill(-child, libc.SIGKILL);
             if (g_audit) |a| {
                 a.write("shell-quota-interrupt", .{ .pid = child }) catch {};
             }

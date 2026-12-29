@@ -6,6 +6,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Quota interrupt now reaches the shell's children (2026-12-29)
+
+- `(os/shell "sleep 9999")` returned `-1` on time, but on Linux the `sleep` kept running and held the caller's output pipe open, because `dash` forks it and only the shell was signalled. CI's quota integration test waited about 9999s and failed.
+- When stdin, stdout and stderr are all non-tty, the shell now runs in its own process group and the whole group is signalled. With a tty attached, behavior is unchanged, so a grandchild can still outlive the quota there.
+- `current_test_count` in STATUS.md corrected from 180 to the measured 49.
+
 ### Test-count drift catch — 2026-05-22
 
 A drift-check pass surfaced a Type-I under-claim:
