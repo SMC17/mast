@@ -82,7 +82,9 @@ fi
 # and the test step is what the existing 8 unit + 5 integration cases
 # hang off. Drift here means CI's test invocation no longer matches the
 # documented one.
-if zig build --help 2>&1 | grep -qE '^\s+test\b'; then
+# Capture first: with pipefail, `grep -q` exiting early can SIGPIPE zig and fail the pipe.
+help="$(zig build --help 2>&1 || true)"
+if grep -qE '^\s+test\b' <<<"$help"; then
     pass "README/CHANGELOG documents 'zig build test' step"
 else
     fail "build step 'test' is missing from 'zig build --help'"
