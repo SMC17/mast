@@ -39,13 +39,19 @@ echo ""
 
 # Patterns that mean "this body calls into the host in a way the sandbox
 # capability model is supposed to mediate."
-DANGER_RE='libc\.(system|popen|execl|execv|execvp|execvpe|execve|fork)\b'
+DANGER_RE='libc\.(system|popen|execl|execv|execvp|execvpe|execve|fork)([^a-zA-Z0-9_]|$)'
 GATE_RE='(sandbox\.)?g_sandbox\.has\(|sandbox\.gated_'
 ESCAPE_RE='cfunction-audit-ok:'
 
 # Extract the list of cfunctions registered via janet_def in main.zig.
 # Pattern: janet.janet_wrap_cfunction(<NAME>)
-mapfile -t funcs < <(grep -oP 'wrap_cfunction\(\K[a-zA-Z_./]+' "$MAIN" | sort -u)
+# No mapfile or grep -P: macOS ships bash 3.2 and BSD grep.
+funcs=()
+while IFS= read -r f; do funcs+=("$f"); done < <(grep -oE 'wrap_cfunction\([a-zA-Z_./]+' "$MAIN" | sed 's/.*(//' | sort -u)
+if [ "${#funcs[@]}" -eq 0 ]; then
+  echo "ERROR: found no cfunctions in $MAIN; refusing to pass an empty audit" >&2
+  exit 2
+fi
 
 violations=0
 total=0
