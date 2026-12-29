@@ -4,10 +4,7 @@ type: software
 title: "mast: Single-binary editor kernel — buffer-as-protocol, Janet-extensible"
 abstract: "Editor kernel where every observable object (buffers, modes, prompts, audit events) is reachable through one scriptable protocol. Zig host + Janet runtime. AGPL-3.0."
 authors:
-  - family-names: Collins
-    given-names: Sean
-    email: sean@sunlitmoon.online
-    affiliation: independent
+  - name: SMC17
 url: "https://github.com/SMC17/mast"
 repository-code: "https://github.com/SMC17/mast"
 version: "1.4.0"
