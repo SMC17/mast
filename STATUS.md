@@ -1,7 +1,7 @@
 ---
 last_touched: 2026-08-20
 prior_touch: 2026-06-25
-current_test_count: 180
+current_test_count: 49
 proof_level: unit-tested
 posture: pre-1.0-in-semver-spirit
 upstream_zig_version: "0.16"
@@ -24,9 +24,9 @@ Frontmatter `proof_level: unit-tested` is the strongest *repo-wide*
 word that this run supports. Sandbox rows may still say `audited`
 (self-applied).
 
-`current_test_count: 180` is the Zig runner total from `--summary all`
-(includes in-source tests reached through imports; some modules
-re-execute others). Previously claimed 64 — that was drift.
+`current_test_count: 49` is the Zig runner total from `--summary all`
+(four test binaries: 12 + 21 + 4 + 12). Re-measured 2026-12-29 on Linux x86_64.
+Previously claimed 180, which the runner does not report.
 
 ## Honest version posture
 
