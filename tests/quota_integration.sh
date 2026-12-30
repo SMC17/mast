@@ -36,7 +36,8 @@ else
         local secs=$1
         shift
         (
-            target=$BASHPID
+            # $BASHPID needs bash 4; macOS ships 3.2.
+            target=$(exec sh -c 'echo "$PPID"')
             (sleep "$secs" && kill -TERM "$target") >/dev/null 2>&1 &
             exec "$@"
         )
